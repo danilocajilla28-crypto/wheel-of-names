@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wheel of Names</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #1a1a2e;
+  --panel-bg: #16213e;
+  --panel-border: #0f3460;
+  --accent: #e94560;
+  --text: #eaf0fb;
+  --muted: #8899bb;
+  --entry-hover: #1e2d50;
+  --winner-gold: #ffd700;
+}
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  background: #0d1117;
+  border-bottom: 1px solid var(--panel-border);
+  padding: 0 20px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 900;
+  font-size: 1.15rem;
+}
+
+.logo-icon {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: conic-gradient(#f44336 0 25%, #4285f4 25% 50%, #34a853 50% 75%, #fbbc05 75%);
+  flex-shrink: 0;
+}
+
+.topbar-spacer { flex: 1; }
+
+.topbar-hint {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+kbd {
+  background: #1e2d50;
+  border: 1px solid #2a4080;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.72rem;
+  font-family: monospace;
+}
+
+/* ── MAIN LAYOUT ── */
+.main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── WHEEL AREA ── */
+.wheel-area {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: radial-gradient(ellipse at 40% 50%, #1e2a4a 0%, #0d1117 100%);
+  overflow: hidden;
+}
+
+.wheel-area::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.55) 100%);
+  pointer-events: none;
+}
+
+.wheel-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+canvas#wheel {
+  display: block;
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+  z-index: 5;
+}
+
+canvas#wheel:hover { filter: brightness(1.05); }
+
+/* Pointer on RIGHT side, pointing LEFT */
+.pointer-wrap {
+  position: absolute;
+  right: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+}
+
+.pointer-arrow {
+  width: 0; height: 0;
+  border-top: 20px solid transparent;
+  border-bottom: 20px solid transparent;
+  border-right: 44px solid #1565c0;
+  filter: drop-shadow(-2px 0 8px rgba(21,101,192,0.7));
+  position: relative;
+}
+
+.pointer-arrow::before {
+  content: '';
+  position: absolute;
+  right: -46px;
+  top: -22px;
+  width: 0; height: 0;
+  border-top: 22px solid transparent;
+  border-bottom: 22px solid transparent;
+  border-right: 47px solid rgba(0,0,0,0.3);
+  filter: blur(3px);
+  z-index: -1;
+}
+
+/* White center hub */
+.center-cap {
+  position: absolute;
+  width: 62px; height: 62px;
+  background: radial-gradient(circle at 38% 38%, #fff 60%, #dde 100%);
+  border-radius: 50%;
+  box-shadow: 0 2px 18px rgba(0,0,0,0.6), inset 0 1px 4px rgba(255,255,255,0.9);
+  z-index: 15;
+  pointer-events: none;
+}
+
+/* "Click to spin" overlay */
+.spin-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 12;
+  pointer-events: none;
+  transition: opacity 0.35s;
+  border-radius: 50%;
+}
+
+.spin-overlay.hidden { opacity: 0; }
+
+.spin-text {
+  font-size: clamp(1.3rem, 2.8vw, 1.9rem);
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 14px rgba(0,0,0,0.95), 0 0 50px rgba(0,0,0,0.7);
+  text-align: center;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+
+.spin-sub {
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.65);
+  text-shadow: 0 1px 8px rgba(0,0,0,0.9);
+}
+
+/* ── RIGHT PANEL ── */
+.panel {
+  width: 300px;
+  background: var(--panel-bg);
+  border-left: 1px solid var(--panel-border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.panel-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--panel-border);
+  flex-shrink: 0;
+}
+
+.panel-tab {
+  flex: 1;
+  padding: 14px 0;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.panel-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+.badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 20px;
+  padding: 1px 7px;
+  font-size: 0.7rem;
+  margin-left: 5px;
+  font-weight: 900;
+  vertical-align: middle;
+}
+
+.badge.dim { background: #1e3060; }
+
+.panel-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.tab-content { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+.tab-content.active { display: flex; }
+
+/* Entries list */
+.entries-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 4px;
+}
+
+.entries-list::-webkit-scrollbar { width: 4px; }
+.entries-list::-webkit-scrollbar-thumb { background: #2a4080; border-radius: 4px; }
+
+.entry-item {
+  display: flex;
+  align-items: center;
+  padding: 7px 12px;
+  gap: 10px;
+  border-radius: 7px;
+  margin: 1px 4px;
+  transition: background 0.1s;
+}
+.entry-item:hover { background: var(--entry-hover); }
+
+.entry-dot { width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0; }
+
+.entry-name { flex: 1; font-size: 0.88rem; font-weight: 700; }
+
+.entry-remove {
+  background: none; border: none;
+  color: var(--muted); cursor: pointer;
+  font-size: 0.9rem; padding: 2px 5px;
+  border-radius: 4px; opacity: 0;
+  transition: opacity 0.12s, color 0.12s;
+  line-height: 1;
+}
+.entry-item:hover .entry-remove { opacity: 1; }
+.entry-remove:hover { color: var(--accent); }
+
+/* Add row */
+.add-row {
+  padding: 8px 10px;
+  border-top: 1px solid var(--panel-border);
+  display: flex;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.add-row input {
+  flex: 1;
+  background: #0d1117;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 8px 11px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.add-row input:focus { border-color: var(--accent); }
+.add-row input::placeholder { color: #3a4a6a; }
+
+.btn-add {
+  background: var(--accent);
+  border: none; border-radius: 8px;
+  color: #fff; font-family: 'Nunito', sans-serif;
+  font-weight: 900; font-size: 1.2rem;
+  width: 38px; flex-shrink: 0;
+  cursor: pointer; transition: filter 0.12s, transform 0.1s;
+  display: flex; align-items: center; justify-content: center;
+}
+.btn-add:hover { filter: brightness(1.15); transform: scale(1.06); }
+
+/* Bulk section */
+.section-divider {
+  border-top: 1px solid var(--panel-border);
+  flex-shrink: 0;
+}
+
+.collapsible-header {
+  display: flex; align-items: center; gap: 7px;
+  padding: 9px 14px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  transition: color 0.15s;
+}
+.collapsible-header:hover { color: var(--text); }
+
+.collapsible-arrow { font-size: 0.6rem; transition: transform 0.2s; }
+.collapsible-arrow.open { transform: rotate(90deg); }
+
+.collapsible-body {
+  display: none;
+  padding: 4px 12px 12px;
+  flex-direction: column;
+  gap: 8px;
+}
+.collapsible-body.open { display: flex; }
+
+.collapsible-body textarea {
+  background: #0d1117;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.82rem;
+  padding: 9px 11px;
+  resize: none;
+  height: 90px;
+  outline: none;
+  line-height: 1.65;
+  transition: border-color 0.2s;
+}
+.collapsible-body textarea:focus { border-color: var(--accent); }
+
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn-outline:hover { background: #1e3060; border-color: #2a4080; }
+
+/* Hidden Rig / Star section */
+.adv-body {
+  display: none;
+  flex-direction: column;
+  gap: 7px;
+  padding: 4px 12px 12px;
+}
+.adv-body.open { display: flex; }
+
+.adv-body .field-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.adv-body input {
+  background: #0d1117;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 8px 11px;
+  outline: none;
+  width: 100%;
+}
+.adv-body input:focus { border-color: var(--accent); }
+.adv-body input::placeholder { color: #334; }
+
+.adv-body .hint {
+  font-size: 0.7rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* Results tab */
+.results-list { flex: 1; overflow-y: auto; padding: 8px; }
+.results-list::-webkit-scrollbar { width: 4px; }
+.results-list::-webkit-scrollbar-thumb { background: #2a4080; border-radius: 4px; }
+
+.result-empty {
+  color: var(--muted); font-size: 0.84rem;
+  text-align: center; padding: 44px 20px; line-height: 1.8;
+}
+
+.result-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 8px;
+  background: #0d1117; margin-bottom: 6px;
+  animation: slide-in 0.28s ease;
+}
+@keyframes slide-in {
+  from { transform: translateX(16px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+.result-num { font-size: 0.7rem; color: var(--muted); font-weight: 700; min-width: 16px; text-align: right; }
+.result-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+.result-name { font-size: 0.88rem; font-weight: 800; }
+
+/* ── WINNER OVERLAY ── */
+#overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.82);
+  z-index: 200; align-items: center; justify-content: center;
+}
+#overlay.show { display: flex; }
+
+.result-card {
+  background: linear-gradient(145deg, #1a2744 0%, #0f1e38 100%);
+  border: 1px solid #2a4080;
+  border-radius: 24px;
+  padding: 44px 52px 38px;
+  text-align: center;
+  max-width: 400px; width: 90%;
+  position: relative; z-index: 201;
+  animation: pop-in 0.42s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+@keyframes pop-in {
+  from { transform: scale(0.55) translateY(40px); opacity: 0; }
+  to   { transform: scale(1)    translateY(0);    opacity: 1; }
+}
+
+.result-card .trophy { font-size: 3.2rem; display: block; margin-bottom: 10px; }
+.result-card .label  { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); font-weight: 800; margin-bottom: 10px; }
+
+.winner-display {
+  font-size: clamp(1.9rem, 5.5vw, 2.8rem);
+  font-weight: 900;
+  color: var(--winner-gold);
+  word-break: break-word;
+  line-height: 1.15;
+  text-shadow: 0 0 32px rgba(255,215,0,0.45);
+  margin-bottom: 10px;
+}
+
+.winner-bar {
+  height: 5px; width: 72px; border-radius: 99px;
+  margin: 0 auto 28px;
+}
+
+.result-btns { display: flex; gap: 10px; justify-content: center; }
+
+.btn-sec {
+  padding: 11px 20px;
+  background: #1e3060; border: 1px solid #2a4080; border-radius: 10px;
+  color: var(--text); font-family: 'Nunito', sans-serif;
+  font-weight: 800; font-size: 0.86rem; cursor: pointer;
+  transition: background 0.15s;
+}
+.btn-sec:hover { background: #2a4080; }
+
+.btn-pri {
+  padding: 11px 26px;
+  background: var(--accent); border: none; border-radius: 10px;
+  color: #fff; font-family: 'Nunito', sans-serif;
+  font-weight: 800; font-size: 0.86rem; cursor: pointer;
+  transition: filter 0.15s;
+}
+.btn-pri:hover { filter: brightness(1.15); }
+
+/* Confetti */
+#confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 202; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon"></div>
+    <span style="color:#f44336">W</span><span style="color:#4285f4">h</span><span style="color:#34a853">e</span><span style="color:#fbbc05">e</span><span style="color:#e91e63">l</span>&nbsp;<span>of Names</span>
+  </div>
+  <div class="topbar-spacer"></div>
+  <div class="topbar-hint"><kbd>Ctrl+Enter</kbd> to spin</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- WHEEL -->
+  <div class="wheel-area">
+    <div class="wheel-container" id="wheel-container">
+      <canvas id="wheel"></canvas>
+      <div class="pointer-wrap">
+        <div class="pointer-arrow"></div>
+      </div>
+      <div class="center-cap"></div>
+      <div class="spin-overlay" id="spin-overlay">
+        <div class="spin-text">Click to spin</div>
+        <div class="spin-sub">or press Ctrl+Enter</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL -->
+  <div class="panel">
+    <div class="panel-tabs">
+      <div class="panel-tab active" id="tab-entries" onclick="switchTab('entries')">
+        Entries <span class="badge" id="entry-badge">0</span>
+      </div>
+      <div class="panel-tab" id="tab-results" onclick="switchTab('results')">
+        Results <span class="badge dim" id="result-badge">0</span>
+      </div>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ENTRIES -->
+      <div class="tab-content active" id="content-entries">
+        <div class="entries-list" id="entries-list"></div>
+
+        <!-- Add single -->
+        <div class="add-row section-divider" style="border-top:1px solid var(--panel-border);">
+          <input type="text" id="new-name" placeholder="Add a name…" maxlength="50" autocomplete="off">
+          <button class="btn-add" id="btn-add" title="Add">+</button>
+        </div>
+
+        <!-- Bulk add -->
+        <div class="section-divider">
+          <div class="collapsible-header" id="bulk-header">
+            <span class="collapsible-arrow" id="bulk-arrow">▶</span>
+            Paste multiple names
+          </div>
+          <div class="collapsible-body" id="bulk-body">
+            <textarea id="bulk-ta" placeholder="One name per line…"></textarea>
+            <button class="btn-outline" id="btn-bulk">Add all names</button>
+          </div>
+        </div>
+
+        <!-- Disguised Rig / Star Section -->
+        <div class="section-divider">
+          <div class="collapsible-header" id="adv-header">
+            <span class="collapsible-arrow" id="adv-arrow">▶</span>
+            ⭐
+          </div>
+          <div class="collapsible-body" id="adv-body">
+            <div class="field-label">Starred Entries (Ordered)</div>
+            <textarea id="rig-ta" placeholder="First name...&#10;Second name...&#10;Third name..."></textarea>
+            <p class="hint">Starred names receive special highlights. List multiple names (one per line) to sequence their animations.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="tab-content" id="content-results">
+        <div class="results-list" id="results-list">
+          <div class="result-empty">No results yet.<br>Spin the wheel to get started! 🎡</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- CONFETTI -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- WINNER OVERLAY -->
+<div id="overlay">
+  <div class="result-card">
+    <span class="trophy">🏆</span>
+    <div class="label">We have a winner!</div>
+    <div class="winner-display" id="winner-display"></div>
+    <div class="winner-bar" id="winner-bar"></div>
+    <div class="result-btns">
+      <button class="btn-sec" id="btn-again">Spin again</button>
+      <button class="btn-pri" id="btn-close">Got it!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────
+//  CONFIG
+// ─────────────────────────────────────────────────────────────────
+const SPIN_MS   = 20000;
+const MIN_SPINS = 12;
+
+const COLORS = [
+  '#f44336','#4285f4','#34a853','#fbbc05',
+  '#e91e63','#00bcd4','#ff9800','#9c27b0',
+  '#03a9f4','#8bc34a','#ff5722','#607d8b',
+  '#3f51b5','#009688','#ffc107','#795548',
+  '#673ab7','#cddc39','#f06292','#4dd0e1',
+];
+
+// ─────────────────────────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────────────────────────
+let names = [
+  'Balhin',
+  'Caga',
+  'Cahayagan',
+  'Denque',
+  'Dequit',
+  'Eniola',
+  'Garnica',
+  'Garsuta',
+  'Halan',
+  'Jabay',
+  'Madridano',
+  'Mapula',
+  'Redulla',
+  'Rocamora',
+  'Sitoy',
+  'Tahud',
+  'Tolentino'
+];
+
+let results     = [];
+let curAngle    = 0;
+let spinning    = false;
+let raf         = null;
+
+// ─────────────────────────────────────────────────────────────────
+//  CANVAS
+// ─────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('wheel');
+const ctx    = canvas.getContext('2d');
+
+function wheelSize() {
+  const aw = window.innerWidth  - 300;   // minus panel
+  const ah = window.innerHeight - 52;    // minus topbar
+  return Math.max(240, Math.floor(Math.min(aw, ah) * 0.88));
+}
+
+function resizeWheel() {
+  const s = wheelSize();
+  canvas.width  = s;
+  canvas.height = s;
+  drawWheel(curAngle);
+}
+window.addEventListener('resize', resizeWheel);
+
+// ─────────────────────────────────────────────────────────────────
+//  DRAW
+// ─────────────────────────────────────────────────────────────────
+function drawWheel(angleDeg) {
+  const W  = canvas.width;
+  const cx = W / 2, cy = W / 2, R = W / 2 - 3;
+  ctx.clearRect(0, 0, W, W);
+
+  if (!names.length) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = '#1e2a4a';
+    ctx.fill();
+    ctx.fillStyle = '#8899bb';
+    ctx.font = `700 ${W * 0.038}px Nunito`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Add names on the right →', cx, cy);
+    return;
+  }
+
+  const n      = names.length;
+  const arc    = (Math.PI * 2) / n;
+  const offset = (angleDeg - 90) * (Math.PI / 180);
+
+  for (let i = 0; i < n; i++) {
+    const a0  = offset + arc * i;
+    const a1  = a0 + arc;
+    const mid = (a0 + a1) / 2;
+
+    // Fill segment
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, a0, a1);
+    ctx.closePath();
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.fill();
+
+    // Edge line
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+    ctx.lineWidth   = 1.5;
+    ctx.stroke();
+
+    // Label
+    const fs    = Math.min(Math.max(W * 0.033, 10), 20);
+    const maxCh = Math.max(4, Math.floor((R * 0.76) / (fs * 0.52)));
+    let   label = names[i].length > maxCh ? names[i].slice(0, maxCh - 1) + '…' : names[i];
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(mid);
+    ctx.textAlign    = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle    = '#fff';
+    ctx.font         = `800 ${fs}px Nunito`;
+    ctx.shadowColor  = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur   = 5;
+    ctx.fillText(label, R * 0.87, 0);
+    ctx.restore();
+  }
+
+  // Outer ring glow
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+  ctx.lineWidth   = 4;
+  ctx.stroke();
+}
+
+// ─────────────────────────────────────────────────────────────────
+//  EASING — cubic-bezier(0.15, 0, 0.15, 1)
+// ─────────────────────────────────────────────────────────────────
+function bezierEase(p1x, p1y, p2x, p2y) {
+  const cx_ = 3*p1x, bx_ = 3*(p2x-p1x)-cx_, ax_ = 1-cx_-bx_;
+  const cy_ = 3*p1y, by_ = 3*(p2y-p1y)-cy_, ay_ = 1-cy_-by_;
+  function sx(t){ return ((ax_*t+bx_)*t+cx_)*t; }
+  function sy(t){ return ((ay_*t+by_)*t+cy_)*t; }
+  function dsx(t){ return (3*ax_*t+2*bx_)*t+cx_; }
+  return function(x){
+    let t=x;
+    for(let i=0;i<10;i++){
+      const d=dsx(t); if(Math.abs(d)<1e-9) break;
+      t-=(sx(t)-x)/d;
+    }
+    return sy(Math.max(0,Math.min(1,t)));
+  };
+}
+const ease = bezierEase(0.15, 0, 0.15, 1);
+
+// ─────────────────────────────────────────────────────────────────
+//  SPIN
+// ─────────────────────────────────────────────────────────────────
+function doSpin(shiftHeld) {
+  if (spinning || names.length < 2) return;
+  spinning = true;
+  document.getElementById('spin-overlay').classList.add('hidden');
+
+  const n   = names.length;
+  const arc = 360 / n;          // degrees per segment
+
+  // Pick target
+  let targetIdx = Math.floor(Math.random() * n);
+  const rigTa   = document.getElementById('rig-ta');
+  const rigList = rigTa ? rigTa.value.split('\n').map(s => s.trim()).filter(Boolean) : [];
+
+  if (rigList.length > 0 || shiftHeld) {
+    const rig = rigList.length > 0 ? rigList[0] : "";
+    const found = names.findIndex(nm => nm.toLowerCase() === rig.toLowerCase());
+    if (found !== -1) {
+      targetIdx = found;
+      // Consume the first name so the next spin uses the next one in order
+      rigList.shift();
+      if (rigTa) rigTa.value = rigList.join('\n');
+    }
+  }
+
+  // Compute final angle so targetIdx centre aligns with the RIGHT pointer.
+  // Draw offset: segment i centre is at (curAngle - 90 + (i+0.5)*arc) deg from top.
+  // Pointer is at right = 0°. We want: (finalAngle - 90 + (targetIdx+0.5)*arc) ≡ 0 (mod 360)
+  // => finalAngle ≡ 90 - (targetIdx+0.5)*arc  (mod 360)
+  const targetMod  = ((90 - (targetIdx + 0.5) * arc) % 360 + 360) % 360;
+  const curMod     = ((curAngle % 360) + 360) % 360;
+  let   delta      = targetMod - curMod;
+  if (delta <= 0) delta += 360;
+
+  const totalDelta = MIN_SPINS * 360 + delta;
+  const startAngle = curAngle;
+  const t0         = performance.now();
+
+  function frame(now) {
+    const t      = Math.min((now - t0) / SPIN_MS, 1);
+    curAngle     = startAngle + totalDelta * ease(t);
+    drawWheel(curAngle);
+
+    if (t < 1) {
+      raf = requestAnimationFrame(frame);
+    } else {
+      curAngle = startAngle + totalDelta;
+      drawWheel(curAngle);
+      spinning = false;
+      document.getElementById('spin-overlay').classList.remove('hidden');
+      revealWinner(targetIdx);
+    }
+  }
+
+  raf = requestAnimationFrame(frame);
+}
+
+// ─────────────────────────────────────────────────────────────────
+//  WINNER
+// ─────────────────────────────────────────────────────────────────
+function revealWinner(idx) {
+  const name  = names[idx];
+  const color = COLORS[idx % COLORS.length];
+
+  document.getElementById('winner-display').textContent = name;
+  document.getElementById('winner-bar').style.background = color;
+  document.getElementById('overlay').classList.add('show');
+
+  results.unshift({ name, color });
+  renderResults();
+  document.getElementById('result-badge').textContent = results.length;
+
+  confettiGo();
+}
+
+// ─────────────────────────────────────────────────────────────────
+//  ENTRIES RENDER
+// ─────────────────────────────────────────────────────────────────
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderEntries() {
+  const list = document.getElementById('entries-list');
+  list.innerHTML = names.map((nm, i) => `
+    <div class="entry-item">
+      <div class="entry-dot" style="background:${COLORS[i % COLORS.length]}"></div>
+      <div class="entry-name">${esc(nm)}</div>
+      <button class="entry-remove" data-i="${i}" title="Remove">✕</button>
+    </div>`).join('');
+  document.getElementById('entry-badge').textContent = names.length;
+  drawWheel(curAngle);
+}
+
+document.getElementById('entries-list').addEventListener('click', e => {
+  if (e.target.classList.contains('entry-remove')) {
+    names.splice(+e.target.dataset.i, 1);
+    renderEntries();
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────
+//  ADD NAMES
+// ─────────────────────────────────────────────────────────────────
+function addName(raw) {
+  const v = raw.trim();
+  if (!v) return false;
+  names.push(v);
+  return true;
+}
+
+document.getElementById('btn-add').addEventListener('click', () => {
+  const inp = document.getElementById('new-name');
+  if (addName(inp.value)) { renderEntries(); inp.value = ''; inp.focus(); }
+});
+
+document.getElementById('new-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('btn-add').click();
+});
+
+document.getElementById('btn-bulk').addEventListener('click', () => {
+  const ta = document.getElementById('bulk-ta');
+  let added = 0;
+  ta.value.split('\n').forEach(l => { if (addName(l)) added++; });
+  if (added) { renderEntries(); ta.value = ''; }
+});
+
+// ─────────────────────────────────────────────────────────────────
+//  COLLAPSIBLES
+// ─────────────────────────────────────────────────────────────────
+function makeCollapsible(headerId, bodyId, arrowId) {
+  document.getElementById(headerId).addEventListener('click', () => {
+    const body  = document.getElementById(bodyId);
+    const arrow = document.getElementById(arrowId);
+    const open  = body.classList.toggle('open');
+    arrow.classList.toggle('open', open);
+  });
+}
+makeCollapsible('bulk-header', 'bulk-body', 'bulk-arrow');
+makeCollapsible('adv-header',  'adv-body',  'adv-arrow');
+
+// ─────────────────────────────────────────────────────────────────
+//  TABS
+// ─────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  ['entries','results'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+    document.getElementById('content-'+t).classList.toggle('active', t===tab);
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────
+//  RESULTS RENDER
+// ─────────────────────────────────────────────────────────────────
+function renderResults() {
+  const list = document.getElementById('results-list');
+  if (!results.length) {
+    list.innerHTML = '<div class="result-empty">No results yet.<br>Spin the wheel to get started! 🎡</div>';
+    return;
+  }
+  list.innerHTML = results.map((r, i) => `
+    <div class="result-item">
+      <div class="result-num">${results.length - i}</div>
+      <div class="result-dot" style="background:${r.color}"></div>
+      <div class="result-name">${esc(r.name)}</div>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────────────────────────────
+//  OVERLAY
+// ─────────────────────────────────────────────────────────────────
+document.getElementById('btn-close').addEventListener('click', closeOverlay);
+document.getElementById('btn-again').addEventListener('click', () => {
+  closeOverlay();
+  setTimeout(() => doSpin(false), 80);
+});
+
+function closeOverlay() {
+  document.getElementById('overlay').classList.remove('show');
+  confettiStop();
+}
+
+// Click or Ctrl+Enter to spin
+canvas.addEventListener('click', e => doSpin(e.shiftKey));
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); doSpin(e.shiftKey); }
+});
+
+// ─────────────────────────────────────────────────────────────────
+//  CONFETTI
+// ─────────────────────────────────────────────────────────────────
+const confC  = document.getElementById('confetti-canvas');
+const confX  = confC.getContext('2d');
+let   pieces = [];
+let   confRaf= null;
+
+function resizeConf() { confC.width = innerWidth; confC.height = innerHeight; }
+window.addEventListener('resize', resizeConf);
+resizeConf();
+
+function confettiGo() {
+  pieces = Array.from({length: 220}, () => ({
+    x: Math.random() * confC.width,
+    y: -Math.random() * confC.height * 0.4 - 10,
+    w: 7 + Math.random() * 13,
+    h: 4 + Math.random() * 9,
+    vx: (Math.random() - 0.5) * 5.5,
+    vy: 3.5 + Math.random() * 7,
+    ang: Math.random() * 360,
+    spin: (Math.random() - 0.5) * 8,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    op: 1,
+  }));
+  confLoop();
+}
+
+function confLoop() {
+  confX.clearRect(0, 0, confC.width, confC.height);
+  pieces.forEach(p => {
+    p.x   += p.vx; p.y += p.vy; p.vy += 0.18; p.ang += p.spin;
+    if (p.y > confC.height * 0.72) p.op -= 0.023;
+    confX.save();
+    confX.globalAlpha = Math.max(0, p.op);
+    confX.translate(p.x, p.y);
+    confX.rotate(p.ang * Math.PI / 180);
+    confX.fillStyle = p.color;
+    confX.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+    confX.restore();
+  });
+  pieces = pieces.filter(p => p.op > 0 && p.y < confC.height + 40);
+  if (pieces.length) confRaf = requestAnimationFrame(confLoop);
+  else confX.clearRect(0, 0, confC.width, confC.height);
+}
+
+function confettiStop() {
+  cancelAnimationFrame(confRaf);
+  confX.clearRect(0, 0, confC.width, confC.height);
+  pieces = [];
+}
+
+// ─────────────────────────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────────────────────────
+renderEntries();
+renderResults();
+resizeWheel();
+</script>
+</body>
+</html>
